@@ -148,7 +148,7 @@
             top: 10px;
         }
 
-        /* 玩家角色 - 单Emoji */
+        /* 玩家角色 - 修复朝向问题 + 调整下蹲位置 */
         .player {
             width: 70px;
             height: 70px;
@@ -161,16 +161,21 @@
             justify-content: center;
             font-size: 40px;
             transition: transform 0.1s ease;
+            /* 核心修复：翻转Emoji朝向 */
+            transform: scaleX(-1);
         }
         
-        /* 玩家默认显示 (🚶) */
+        /* 玩家默认显示 (🚶) - 修复朝向 */
         .player::before {
             content: '🚶';
         }
         
-        /* 玩家状态切换 */
-        .player.jump::before { content: '🦘'; } /* 改为袋鼠 */
-        .player.crouch::before { content: '🙇'; transform: scale(0.8); }
+        /* 玩家状态切换 - 修复所有状态的朝向 + 调整下蹲位置 */
+        .player.jump::before { content: '🦘'; } /* 袋鼠 */
+        .player.crouch::before { 
+            content: '🙇'; 
+            transform: scale(0.8) translateY(10px); /* 关键修改：增加 translateY(10px) 让下蹲Emoji离地面更近 */
+        }
         .player.hurt::before { content: '😣'; animation: flash 0.3s infinite alternate; }
         .player.dead::before { content: '💀'; }
         .player.through::before { content: '👻'; }
@@ -438,6 +443,142 @@
             box-shadow: 3px 3px 0 #000;
         }
 
+        /* 游戏助手按钮样式 */
+        .game-helper-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 999;
+            padding: 10px 15px;
+            background-color: #ffd700;
+            color: #000;
+            border: 4px solid #fff;
+            border-radius: 8px;
+            font-family: 'Press Start 2P', cursive;
+            cursor: pointer;
+            box-shadow: 4px 4px 0 #000;
+            font-size: 14px;
+        }
+
+        /* 游戏助手弹窗样式 - 改为可拖动 */
+        .game-helper-popup {
+            position: fixed;
+            top: 50%;
+            left: 70%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background-color: #2d2d4d;
+            border: 8px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+            z-index: 1000;
+            width: 400px;
+            max-width: 90%;
+            max-height: 80vh;
+            display: none;
+            animation: popupScale 0.3s ease-out forwards;
+            /* 允许鼠标穿透非输入区域 */
+            pointer-events: auto;
+        }
+
+        /* 可拖动的头部 */
+        .helper-popup-header {
+            background-color: #00ffcc;
+            color: #000;
+            padding: 15px;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move; /* 显示拖动光标 */
+            user-select: none; /* 禁止选中文本 */
+        }
+
+        .helper-close-btn {
+            background-color: #ff4444;
+            color: #fff;
+            border: 2px solid #fff;
+            border-radius: 4px;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* 取消拖动 */
+            cursor: pointer;
+        }
+
+        .helper-popup-body {
+            padding: 15px;
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+
+        .helper-messages {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .message-bot {
+            align-self: flex-start;
+            background-color: #1a1a3a;
+            border: 2px solid #00ffcc;
+        }
+
+        .message-user {
+            align-self: flex-end;
+            background-color: #00ffcc;
+            color: #000;
+            border: 2px solid #fff;
+        }
+
+        .helper-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .helper-input input {
+            flex: 1;
+            padding: 10px;
+            border: 4px solid #fff;
+            border-radius: 8px;
+            background-color: #1a1a3a;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+        }
+
+        .helper-input button {
+            padding: 10px 15px;
+            background-color: #ffd700;
+            color: #000;
+            border: 4px solid #fff;
+            border-radius: 8px;
+            font-family: 'Press Start 2P', cursive;
+            cursor: pointer;
+            font-size: 12px;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        /* 错误提示样式 */
+        .auth-error {
+            color: #ff4444;
+            font-size: 12px;
+            display: none;
+            margin-top: -15px;
+        }
+
         /* 动画定义 */
         @keyframes scoreBounce {
             0% { transform: scale(1); }
@@ -522,6 +663,7 @@
             .player { font-size: 30px; width: 40px; height: 40px; }
             .coin { font-size: 25px; width: 40px; height: 40px; }
             .obstacle-ground, .obstacle-air { font-size: 25px; width: 40px; height: 40px; }
+            .game-helper-popup { width: 95vw; }
         }
     </style>
 </head>
@@ -606,10 +748,31 @@
         </div>
     </div>
 
+    <!-- 游戏助手按钮 -->
+    <button class="game-helper-btn" id="gameHelperBtn">游戏助手 ❓</button>
+
+    <!-- 游戏助手弹窗 -->
+    <div class="game-helper-popup" id="gameHelperPopup">
+        <div class="helper-popup-header" id="helperDragHeader">
+            <span>游戏助手 ❓</span>
+            <div class="helper-close-btn" id="helperCloseBtn">×</div>
+        </div>
+        <div class="helper-popup-body">
+            <div class="helper-messages" id="helperMessages">
+                <div class="message message-bot">你好！我是拾金币大冒险的游戏助手，有什么问题都可以问我～</div>
+                <div class="message message-bot">常见问题：<br>1. 怎么通关？<br>2. 游戏有哪些关卡？<br>3. 怎么操作角色？</div>
+            </div>
+            <div class="helper-input">
+                <input type="text" id="helperInput" placeholder="输入你的问题...">
+                <button onclick="sendHelperMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 音效 (可选) -->
-    <audio id="coinSound" src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.mp3" preload="auto">
-    <audio id="hurtSound" src="https://assets.mixkit.co/sfx/preview/mixkit-player-losing-or-failing-2042.mp3" preload="auto">
-    <audio id="levelUpSound" src="https://assets.mixkit.co/sfx/preview/mixkit-achievement-bell-600.mp3" preload="auto">
+    <audio id="coinSound" src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.mp3" preload="auto"></audio>
+    <audio id="hurtSound" src="https://assets.mixkit.co/sfx/preview/mixkit-player-losing-or-failing-2042.mp3" preload="auto"></audio>
+    <audio id="levelUpSound" src="https://assets.mixkit.co/sfx/preview/mixkit-achievement-bell-600.mp3" preload="auto"></audio>
 
     <script>
         // 全局变量
@@ -624,6 +787,7 @@
         let isGameStarted = false;
         let coinTimer = null;
         let obstacleTimer = null;
+        let isHelperOpen = false; // 游戏助手是否打开
 
         // DOM元素获取
         const authContainer = document.getElementById('authContainer');
@@ -645,6 +809,7 @@
         // 音效
         const coinSound = document.getElementById('coinSound');
         const hurtSound = document.getElementById('hurtSound');
+        const levelUpSound = document.getElementById('levelUpSound');
 
         // 关卡配置
         const LEVEL_CONFIG = [
@@ -694,6 +859,14 @@
             const password = document.getElementById('registerPassword').value;
             const users = getUsers();
             
+            // 清空错误提示
+            document.getElementById('registerError').style.display = 'none';
+            
+            if (!username || !password) {
+                alert('请输入用户名和密码！');
+                return;
+            }
+            
             if (users.some(u => u.username === username)) {
                 document.getElementById('registerError').style.display = 'block';
                 return;
@@ -709,6 +882,15 @@
             const username = document.getElementById('loginUsername').value;
             const password = document.getElementById('loginPassword').value;
             const users = getUsers();
+            
+            // 清空错误提示
+            document.getElementById('loginError').style.display = 'none';
+            
+            if (!username || !password) {
+                alert('请输入用户名和密码！');
+                return;
+            }
+            
             const user = users.find(u => u.username === username && u.password === btoa(password));
 
             if (!user) {
@@ -744,6 +926,7 @@
 
         // 游戏核心逻辑
         function startGame() {
+            if (isGameStarted) return; // 防止重复开始
             isGameStarted = true;
             startTip.style.display = 'none';
             score = 0;
@@ -807,8 +990,12 @@
             const obstacle = document.createElement('div');
             if (isGround) {
                 obstacle.classList.add('obstacle-ground');
+                // 标记障碍物类型
+                obstacle.dataset.type = 'ground';
             } else {
                 obstacle.classList.add('obstacle-air');
+                // 标记障碍物类型
+                obstacle.dataset.type = 'air';
             }
             
             gameContainer.appendChild(obstacle);
@@ -818,19 +1005,53 @@
                 const oRect = obstacle.getBoundingClientRect();
                 const pRect = player.getBoundingClientRect();
 
-                // 碰撞检测（带一点内边距，防止太灵敏）
-                if (
-                    pRect.left + 10 < oRect.right - 10 && 
-                    pRect.right - 10 > oRect.left + 10 && 
-                    pRect.top + 10 < oRect.bottom - 10 && 
-                    pRect.bottom - 10 > oRect.top + 10
-                ) {
-                    // 如果是跳跃状态或者是下蹲状态，判定为躲避成功（穿透）
-                    if (isJumping || isCrouching) {
+                // 动态调整碰撞检测范围 - 核心修复
+                let playerCollisionRect = {
+                    left: pRect.left + 10,
+                    right: pRect.right - 10,
+                    top: pRect.top + 10,
+                    bottom: pRect.bottom - 10
+                };
+
+                // 下蹲状态时，缩小角色的碰撞高度（只检测下半部分）
+                if (isCrouching) {
+                    playerCollisionRect.top = pRect.top + 30; // 下蹲时只检测角色下半部分
+                }
+
+                // 障碍物碰撞范围
+                const obstacleCollisionRect = {
+                    left: oRect.left + 10,
+                    right: oRect.right - 10,
+                    top: oRect.top + 10,
+                    bottom: oRect.bottom - 10
+                };
+
+                // 精确的碰撞检测
+                const isColliding = (
+                    playerCollisionRect.left < obstacleCollisionRect.right && 
+                    playerCollisionRect.right > obstacleCollisionRect.left && 
+                    playerCollisionRect.top < obstacleCollisionRect.bottom && 
+                    playerCollisionRect.bottom > obstacleCollisionRect.top
+                );
+
+                if (isColliding) {
+                    let isAvoided = false;
+                    
+                    // 根据障碍物类型和角色状态判断是否躲避成功
+                    if (obstacle.dataset.type === 'ground') {
+                        // 地面障碍物（石像）：只有跳跃才能躲避
+                        isAvoided = isJumping;
+                    } else {
+                        // 空中障碍物（箱子）：跳跃或下蹲都能躲避
+                        isAvoided = isJumping || isCrouching;
+                    }
+
+                    if (isAvoided) {
+                        // 真正躲避成功才显示幽灵
                         player.classList.add('through');
                         setTimeout(() => player.classList.remove('through'), 300);
                     } else {
-                        // 扣血
+                        // 未躲避成功才扣血
                         lives--;
                         livesElement.textContent = lives;
                         playSound(hurtSound);
@@ -856,6 +1077,7 @@
                 gameRunning = false;
                 clearInterval(coinTimer);
                 clearInterval(obstacleTimer);
+                playSound(levelUpSound);
                 
                 if (currentLevel === 3) {
                     // 通关
@@ -887,6 +1109,7 @@
                 const index = users.findIndex(u => u.username === currentUser.username);
                 users[index] = currentUser;
                 saveUsers(users);
+                document.getElementById('highScore').textContent = score;
             }
         }
 
@@ -922,18 +1145,28 @@
             } catch (e) {}
         }
 
-        // 键盘控制
+        // 键盘控制 - 移除游戏助手打开时的全局限制
         document.addEventListener('keydown', (e) => {
             if (!currentUser) return;
 
-            if (e.code === 'Space' && !isGameStarted) {
+            // 只有输入框聚焦时，才处理助手的回车发送
+            if (document.activeElement === document.getElementById('helperInput')) {
+                if (e.key === 'Enter') {
+                    sendHelperMessage();
+                    e.preventDefault(); // 阻止默认行为
+                }
+                return; // 输入框聚焦时不处理游戏操作
+            }
+
+            // 开始游戏 - 仅当未开始游戏时触发
+            if (e.code === 'Space' && !isGameStarted && !isJumping) {
                 startGame();
                 return;
             }
 
             if (!gameRunning) return;
 
-            // 跳跃
+            // 跳跃（防止重复触发）
             if ((e.code === 'Space' || e.key === 'w' || e.key === 'ArrowUp') && !isJumping) {
                 isJumping = true;
                 player.classList.add('jump');
@@ -954,14 +1187,219 @@
         });
 
         document.addEventListener('keyup', (e) => {
+            if (!currentUser || !gameRunning) return;
+
+            // 输入框聚焦时不处理游戏操作
+            if (document.activeElement === document.getElementById('helperInput')) {
+                return;
+            }
+
             if ((e.key === 's' || e.key === 'ArrowDown') && isCrouching) {
                 isCrouching = false;
                 player.classList.remove('crouch');
             }
         });
 
-        // 初始化
-        window.onload = initStars;
+        // 游戏助手逻辑 - 增强版
+        const helperQA = [
+            {
+                keywords: ['开始', '怎么开始', '启动', '进入游戏', '玩', '开局', '开始游戏'],
+                answer: '🎮 游戏开始方法：\n1. 先完成登录/注册（用户名和密码任意，仅本地存储）\n2. 登录成功后按 空格键 即可开始游戏'
+            },
+            {
+                keywords: ['操作', '怎么跳', '下蹲', '控制', '按键', '键盘', '怎么玩', '移动'],
+                answer: '🕹️ 游戏操作指南：\n• 跳跃：空格键 / ↑ 方向键 / W键\n• 下蹲：↓ 方向键 / S键\n• 跳跃过程中碰撞障碍物不会扣血'
+            },
+            {
+                keywords: ['通关', '怎么通关', '过关', '关卡', '通过', '完成', '目标'],
+                answer: '🏆 通关规则：\n• 第1关：收集 100分（10个金币）即可通关\n• 第2关：收集 200分（20个金币）即可通关\n• 第3关：收集 300分（30个金币）即可通关\n• 每关难度递增：金币和障碍物出现频率变快'
+            },
+            {
+                keywords: ['金币', '分数', '加分', '得分', '钱', '💰'],
+                answer: '💰 金币规则：\n• 收集1个金币获得10分\n• 金币会从右侧随机高度出现，向左移动\n• 碰到金币即可收集，并有特效和音效反馈'
+            },
+            {
+                keywords: ['障碍物', '石像', '箱子', '扣血', '碰撞', '🗿', '📦', '受伤', '掉血'],
+                answer: '⚠️ 障碍物规则：\n• 🗿 地面石像：必须跳跃躲避，站立碰撞会扣血\n• 📦 空中箱子：可跳跃或下蹲躲避，站立碰撞会扣血\n• 生命初始值：3条，扣完游戏结束\n• 跳跃/下蹲状态碰撞障碍物不会扣血（判定为躲避成功）'
+            },
+            {
+                keywords: ['生命', '血量', '爱心', '❤️', '血条', '命', '复活'],
+                answer: '❤️ 生命规则：\n• 初始生命：3条\n• 站立状态碰撞障碍物扣1条生命\n• 生命为0时游戏结束\n• 游戏结束后可点击"重来"按钮重新开始'
+            },
+            {
+                keywords: ['最高分', '记录', '保存', '历史', '最高'],
+                answer: '📝 分数规则：\n• 最高分会自动保存在本地浏览器中\n• 切换关卡不会重置当前分数（累计计算）\n• 通关所有关卡后，最终分数会更新最高分\n• 退出登录后重新登录仍可查看历史最高分'
+            },
+            {
+                keywords: ['关卡', '难度', '切换', '等级', '1关', '2关', '3关'],
+                answer: '🎯 关卡规则：\n• 共3个关卡，难度依次提升\n• 第1关：金币2秒出现1个，障碍物3秒出现1个\n• 第2关：金币1.5秒出现1个，障碍物2.5秒出现1个\n• 第3关：金币1秒出现1个，障碍物2秒出现1个\n• 每关背景颜色不同，通关后自动弹出下一关提示'
+            },
+            {
+                keywords: ['退出', '注销', '重新登录', '登出', '切换账号'],
+                answer: '🚪 退出登录：\n• 游戏界面右上角显示当前玩家名称\n• 点击"退出"按钮即可返回登录界面\n• 退出后所有游戏进度重置，重新登录可继续使用原用户名'
+            },
+            {
+                keywords: ['音效', '声音', '音乐', '🔊', '静音', '听不见'],
+                answer: '🔊 音效说明：\n• 收集金币有清脆的音效反馈\n• 碰撞扣血有提示音效\n• 通关关卡有成就音效\n• 若听不到声音，请检查浏览器音频权限'
+            },
+            {
+                keywords: ['幽灵', '👻', '穿透', '无敌', '躲避成功'],
+                answer: '👻 幽灵状态说明：\n• 成功躲避障碍物时会显示幽灵Emoji\n• 下蹲躲避空中箱子、跳跃躲避所有障碍物都会触发\n• 幽灵状态表示躲避成功，不会扣血\n• 该状态仅持续0.3秒，是成功躲避的视觉反馈'
+            },
+            {
+                keywords: ['下蹲', '🙇', '低身', '蹲下', '躲箱子'],
+                answer: '🙇 下蹲规则：\n• 按↓方向键/S键可以下蹲\n• 下蹲时碰撞检测范围会缩小，只检测角色下半部分\n• 下蹲可以躲避空中的箱子障碍物\n• 下蹲无法躲避地面的石像障碍物'
+            },
+            {
+                keywords: ['跳跃', '🦘', '跳起来', '躲石像'],
+                answer: '🦘 跳跃规则：\n• 按空格键/↑方向键/W键可以跳跃\n• 跳跃持续0.6秒，最高能跳到220px高度\n• 跳跃可以躲避所有类型的障碍物\n• 跳跃过程中碰撞任何障碍物都不会扣血'
+            }
+        ];
+
+        // 增强的问答匹配函数
+        function getAnswerForQuestion(question) {
+            if (!question || question.trim() === '') {
+                return '🤔 你还没有输入问题哦！可以问问这些：\n• 怎么开始游戏？\n• 怎么操作角色？\n• 怎么通关？';
+            }
+            
+            const lowerQuestion = question.toLowerCase()
+                .replace(/[？？！！，。、]/g, '') // 移除标点
+                .replace(/\s+/g, ''); // 移除空格
+            
+            // 存储匹配到的答案和匹配度
+            let bestAnswer = null;
+            let bestMatchCount = 0;
+            
+            // 遍历所有问答对
+            for (const qa of helperQA) {
+                let matchCount = 0;
+                
+                // 统计匹配的关键词数量
+                for (const keyword of qa.keywords) {
+                    if (lowerQuestion.includes(keyword.toLowerCase())) {
+                        matchCount++;
+                    }
+                }
+                
+                // 更新最佳匹配
+                if (matchCount > bestMatchCount) {
+                    bestMatchCount = matchCount;
+                    bestAnswer = qa.answer;
+                }
+            }
+            
+            // 如果没有匹配到，返回默认答案
+            if (!bestAnswer || bestMatchCount === 0) {
+                return '🤔 抱歉，我暂时不理解这个问题！可以试试这些问法：\n• 怎么开始游戏？\n• 怎么操作角色跳跃/下蹲？\n• 金币和分数怎么计算？\n• 障碍物怎么躲避？';
+            }
+            
+            return bestAnswer;
+        }
+
+        // 打开游戏助手弹窗
+        document.getElementById('gameHelperBtn').addEventListener('click', function() {
+            isHelperOpen = true;
+            const helperPopup = document.getElementById('gameHelperPopup');
+            helperPopup.style.display = 'block';
+            // 聚焦到输入框（但不阻止游戏操作）
+            document.getElementById('helperInput').focus();
+        });
+
+        // 关闭游戏助手弹窗
+        document.getElementById('helperCloseBtn').addEventListener('click', function() {
+            isHelperOpen = false;
+            document.getElementById('gameHelperPopup').style.display = 'none';
+        });
+
+        // 发送助手消息 - 增强版
+        function sendHelperMessage() {
+            const input = document.getElementById('helperInput');
+            const messageText = input.value.trim();
+            if (!messageText) return;
+
+            // 添加用户消息
+            const messagesContainer = document.getElementById('helperMessages');
+            const userMessage = document.createElement('div');
+            userMessage.className = 'message message-user';
+            userMessage.textContent = messageText;
+            messagesContainer.appendChild(userMessage);
+
+            // 清空输入框
+            input.value = '';
+
+            // 获取智能回答
+            const answer = getAnswerForQuestion(messageText);
+
+            // 添加机器人回复（模拟思考延迟）
+            setTimeout(() => {
+                const botMessage = document.createElement('div');
+                botMessage.className = 'message message-bot';
+                botMessage.textContent = answer;
+                messagesContainer.appendChild(botMessage);
+                // 滚动到底部
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 500);
+
+            // 滚动到底部
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // 实现游戏助手弹窗拖动功能
+        function makeDraggable(element, dragHandle) {
+            let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+            
+            dragHandle.onmousedown = dragMouseDown;
+
+            function dragMouseDown(e) {
+                e = e || window.event;
+                e.preventDefault();
+                // 获取鼠标初始位置
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                document.onmouseup = closeDragElement;
+                // 当鼠标移动时调用elementDrag函数
+                document.onmousemove = elementDrag;
+            }
+
+            function elementDrag(e) {
+                e = e || window.event;
+                e.preventDefault();
+                // 计算新的位置
+                pos1 = pos3 - e.clientX;
+                pos2 = pos4 - e.clientY;
+                pos3 = e.clientX;
+                pos4 = e.clientY;
+                // 设置元素新位置
+                const newTop = element.offsetTop - pos2;
+                const newLeft = element.offsetLeft - pos1;
+                
+                // 限制在可视区域内
+                if (newTop > 0 && newTop < window.innerHeight - 100) {
+                    element.style.top = newTop + "px";
+                }
+                if (newLeft > 0 && newLeft < window.innerWidth - 100) {
+                    element.style.left = newLeft + "px";
+                }
+                
+                // 重置transform，避免拖动冲突
+                element.style.transform = 'scale(1)';
+            }
+
+            function closeDragElement() {
+                // 停止移动
+                document.onmouseup = null;
+                document.onmousemove = null;
+            }
+        }
+
+        // 初始化拖动功能
+        window.onload = function() {
+            initStars();
+            // 使助手弹窗可拖动
+            const helperPopup = document.getElementById('gameHelperPopup');
+            const helperDragHeader = document.getElementById('helperDragHeader');
+            makeDraggable(helperPopup, helperDragHeader);
+        };
     </script>
 </body>
 </html>
